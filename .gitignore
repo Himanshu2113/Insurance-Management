@@ -1,0 +1,23 @@
+# --- Environment files / secrets (keep only the *.example templates) ---
+.env
+.env.*
+!.env.example
+
+# --- BMAD framework and its outputs ---
+_bmad/
+_bmad-output/
+
+# --- Claude Code (settings, skills incl. bmad-*) ---
+.claude/
+
+# --- Project documents ---
+docs/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+
+CLAUDE.md
