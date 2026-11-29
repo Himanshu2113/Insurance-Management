@@ -11,7 +11,6 @@ import com.demo.entity.PremiumFrequency;
 import com.demo.entity.PremiumInstallment;
 import com.demo.exception.BusinessRuleException;
 import com.demo.exception.ResourceNotFoundException;
-import com.demo.repository.AiRecommendationItemRepository;
 import com.demo.repository.CustomerPolicyRepository;
 import com.demo.repository.InsuranceProductRepository;
 import com.demo.repository.PremiumInstallmentRepository;
@@ -47,7 +46,6 @@ class PolicyServiceTest {
     @Mock InsuranceProductRepository productRepository;
     @Mock CustomerPolicyRepository policyRepository;
     @Mock PremiumInstallmentRepository installmentRepository;
-    @Mock AiRecommendationItemRepository recommendationItemRepository;
     @Mock PolicyNumberGenerator policyNumberGenerator;
 
     private PolicyService service;
@@ -57,7 +55,7 @@ class PolicyServiceTest {
     @BeforeEach
     void setUp() {
         service = new PolicyService(customerService, productRepository, policyRepository, installmentRepository,
-                recommendationItemRepository, policyNumberGenerator);
+                policyNumberGenerator);
 
         customer = new Customer();
         ReflectionTestUtils.setField(customer, "id", 1001L);
@@ -71,7 +69,7 @@ class PolicyServiceTest {
         product.setProductCode("HD-HEALTH-001");
         product.setPolicyName("HealthDekho Family Health");
         product.setPolicyType("HEALTH");
-        product.setTermMonths(12);
+        product.setTermYears(1);
         product.setPremiumFrequency(PremiumFrequency.QUARTERLY);
         product.setPremiumAmount(new BigDecimal("4500.00"));
         product.setSumInsured(new BigDecimal("1000000.00"));
@@ -86,9 +84,9 @@ class PolicyServiceTest {
     @Test
     void registersPolicyWithScheduleAndCalculatedTotals() {
         when(policyNumberGenerator.next()).thenReturn("HDP-2026-0001");
-        when(policyRepository.existsByCustomerIdAndProductIdAndStatus(1001L, 202L, PolicyStatus.ACTIVE)).thenReturn(false);
+        when(policyRepository.existsByCustomerIdAndProductId(1001L, 202L)).thenReturn(false);
 
-        PolicyRegistrationResponse response = service.register(EMAIL, new PolicyRegistrationRequest(202L, null, null));
+        PolicyRegistrationResponse response = service.register(EMAIL, new PolicyRegistrationRequest(202L, null));
 
         assertEquals("HDP-2026-0001", response.policyNumber());
         assertEquals(4, response.installmentCount());
@@ -117,7 +115,7 @@ class PolicyServiceTest {
         customer.setDateOfBirth(LocalDate.now().minusYears(70));
 
         BusinessRuleException ex = assertThrows(BusinessRuleException.class,
-                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null, null)));
+                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null)));
 
         assertEquals(422, ex.getStatus().value());
         verify(policyRepository, never()).saveAndFlush(any());
@@ -125,10 +123,10 @@ class PolicyServiceTest {
 
     @Test
     void rejectsDuplicateActivePolicyWithConflict() {
-        when(policyRepository.existsByCustomerIdAndProductIdAndStatus(1001L, 202L, PolicyStatus.ACTIVE)).thenReturn(true);
+        when(policyRepository.existsByCustomerIdAndProductId(1001L, 202L)).thenReturn(true);
 
         BusinessRuleException ex = assertThrows(BusinessRuleException.class,
-                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null, null)));
+                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null)));
 
         assertEquals(409, ex.getStatus().value());
         verify(policyRepository, never()).saveAndFlush(any());
@@ -140,7 +138,7 @@ class PolicyServiceTest {
         when(policyRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uq_customer_policy_active_product"));
 
         BusinessRuleException ex = assertThrows(BusinessRuleException.class,
-                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null, null)));
+                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null)));
 
         assertEquals(409, ex.getStatus().value());
         verify(installmentRepository, never()).saveAll(any());
@@ -149,7 +147,7 @@ class PolicyServiceTest {
     @Test
     void rejectsStartDateInThePast() {
         assertThrows(BusinessRuleException.class, () -> service.register(EMAIL,
-                new PolicyRegistrationRequest(202L, LocalDate.now().minusDays(1), null)));
+                new PolicyRegistrationRequest(202L, LocalDate.now().minusDays(1))));
     }
 
     @Test
@@ -157,17 +155,7 @@ class PolicyServiceTest {
         customer.setDateOfBirth(LocalDate.now().plusDays(1));
 
         assertThrows(BusinessRuleException.class,
-                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null, null)));
-    }
-
-    @Test
-    void rejectsTermNotDivisibleByFrequency() {
-        product.setTermMonths(10);
-
-        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
-                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null, null)));
-
-        assertEquals(422, ex.getStatus().value());
+                () -> service.register(EMAIL, new PolicyRegistrationRequest(202L, null)));
     }
 
     @Test
@@ -175,7 +163,7 @@ class PolicyServiceTest {
         when(productRepository.findByIdAndActiveTrue(999L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
-                () -> service.register(EMAIL, new PolicyRegistrationRequest(999L, null, null)));
+                () -> service.register(EMAIL, new PolicyRegistrationRequest(999L, null)));
     }
 
     @Test

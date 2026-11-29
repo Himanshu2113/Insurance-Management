@@ -2,7 +2,6 @@ package com.demo.service;
 
 import com.demo.dto.ProductResponse;
 import com.demo.entity.Customer;
-import com.demo.entity.PolicyStatus;
 import com.demo.repository.CustomerPolicyRepository;
 import com.demo.repository.InsuranceProductRepository;
 import org.springframework.stereotype.Service;
@@ -25,11 +24,11 @@ public class ProductService {
         this.customerService = customerService;
     }
 
-    /** Active products the customer has no ACTIVE policy for (the duplicate-registration rule). */
+    /** Active products the customer has not already registered (UNIQUE customer + product). */
     @Transactional(readOnly = true)
     public List<ProductResponse> availableProducts(String email) {
         Customer customer = customerService.getByEmail(email);
-        Set<Long> ownedProductIds = policyRepository.findProductIdsByCustomerAndStatus(customer.getId(), PolicyStatus.ACTIVE);
+        Set<Long> ownedProductIds = policyRepository.findProductIdsByCustomer(customer.getId());
         return productRepository.findByActiveTrueOrderByIdAsc().stream()
                 .filter(product -> !ownedProductIds.contains(product.getId()))
                 .map(ProductResponse::from)

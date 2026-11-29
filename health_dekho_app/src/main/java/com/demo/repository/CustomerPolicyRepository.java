@@ -1,7 +1,6 @@
 package com.demo.repository;
 
 import com.demo.entity.CustomerPolicy;
-import com.demo.entity.PolicyStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -15,8 +14,9 @@ public interface CustomerPolicyRepository extends JpaRepository<CustomerPolicy, 
     @EntityGraph(attributePaths = "product")
     List<CustomerPolicy> findByCustomerIdOrderByStartDateDescIdDesc(Long customerId);
 
-    boolean existsByCustomerIdAndProductIdAndStatus(Long customerId, Long productId, PolicyStatus status);
+    /** UNIQUE (customer_id, product_id): a customer can hold a product once, whatever the policy status. */
+    boolean existsByCustomerIdAndProductId(Long customerId, Long productId);
 
-    @Query("select p.product.id from CustomerPolicy p where p.customer.id = :customerId and p.status = :status")
-    Set<Long> findProductIdsByCustomerAndStatus(@Param("customerId") Long customerId, @Param("status") PolicyStatus status);
+    @Query("select p.product.id from CustomerPolicy p where p.customer.id = :customerId")
+    Set<Long> findProductIdsByCustomer(@Param("customerId") Long customerId);
 }

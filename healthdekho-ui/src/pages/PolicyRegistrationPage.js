@@ -9,7 +9,6 @@ export default function PolicyRegistrationPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const productId = searchParams.get('productId');
-  const recommendationItemId = searchParams.get('recommendationItemId');
 
   const [startDate, setStartDate] = useState(todayIso());
   const [preview, setPreview] = useState(null);
@@ -57,7 +56,6 @@ export default function PolicyRegistrationPage() {
       const res = await client.post('/policies', {
         productId: Number(productId),
         startDate,
-        recommendationItemId: recommendationItemId ? Number(recommendationItemId) : null,
       });
       setConfirmation(res.data);
     } catch (err) {

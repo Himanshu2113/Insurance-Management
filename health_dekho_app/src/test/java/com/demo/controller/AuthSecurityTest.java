@@ -53,7 +53,7 @@ class AuthSecurityTest {
                         .password(passwordEncoder.encode("Password@123"))
                         .roles("CUSTOMER").build());
         when(customerService.getProfile(anyString())).thenReturn(
-                new CustomerResponse(1001L, "Aarav Sharma", EMAIL, LocalDate.of(1990, 4, 15), "9876501001"));
+                new CustomerResponse(1001L, "Aarav Sharma", EMAIL, LocalDate.of(1990, 4, 15), "9876501001", "Delhi"));
         when(policyService.listPolicies(anyString())).thenReturn(List.of());
     }
 

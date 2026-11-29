@@ -2,6 +2,6 @@ package com.demo.dto;
 
 import java.util.List;
 
-public record RecommendationResponse(Long recommendationRequestId, Integer calculatedAge,
+public record RecommendationResponse(Integer calculatedAge,
                                      List<RecommendationItemResponse> recommendations, String message) {
 }

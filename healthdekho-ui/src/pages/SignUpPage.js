@@ -5,7 +5,7 @@ import client, { parseApiError } from '../api/client';
 import { todayIso } from '../utils/format';
 import { validateSignUp } from '../utils/validation';
 
-const INITIAL = { fullName: '', email: '', password: '', dateOfBirth: '', phone: '' };
+const INITIAL = { fullName: '', email: '', dateOfBirth: '', phone: '', address: '' };
 
 export default function SignUpPage() {
   const navigate = useNavigate();
@@ -28,9 +28,9 @@ export default function SignUpPage() {
       await client.post('/auth/register', {
         fullName: form.fullName.trim(),
         email: form.email.trim(),
-        password: form.password,
         dateOfBirth: form.dateOfBirth,
         phone: form.phone.trim(),
+        address: form.address.trim() || null,
       });
       navigate('/login', { replace: true, state: { registered: true } });
     } catch (err) {
@@ -69,12 +69,12 @@ export default function SignUpPage() {
         )}
         {field('fullName', 'Full name', { autoComplete: 'name' })}
         {field('email', 'Email', { type: 'email', autoComplete: 'username' })}
-        {field('password', 'Password', { type: 'password', autoComplete: 'new-password' })}
         {field('dateOfBirth', 'Date of birth', {
           type: 'date',
           slotProps: { inputLabel: { shrink: true }, htmlInput: { max: todayIso() } },
         })}
         {field('phone', 'Phone', { autoComplete: 'tel' })}
+        {field('address', 'Address (optional)', { autoComplete: 'street-address' })}
         <Button type="submit" variant="contained" fullWidth size="large" disabled={submitting} sx={{ mt: 2 }}>
           {submitting ? <CircularProgress size={24} aria-label="Creating account" /> : 'Sign up'}
         </Button>

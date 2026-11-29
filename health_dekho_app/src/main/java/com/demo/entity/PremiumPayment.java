@@ -1,19 +1,14 @@
 package com.demo.entity;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 
 /** Immutable payment transaction history. Schema only for now; payment processing (FR-4) is not implemented yet. */
 @Entity
-@Table(name = "premium_payment", indexes = {
-        @Index(name = "idx_payment_installment", columnList = "installment_id"),
-        @Index(name = "idx_payment_date", columnList = "payment_date")
-})
-@Check(constraints = "amount_paid > 0 AND penalty_amount >= 0")
+@Table(name = "premium_payments")
 public class PremiumPayment {
 
     @Id
@@ -25,41 +20,41 @@ public class PremiumPayment {
     @JoinColumn(name = "installment_id", nullable = false, updatable = false)
     private PremiumInstallment installment;
 
-    @Column(name = "transaction_reference", nullable = false, unique = true, updatable = false, length = 50)
-    private String transactionReference;
+    @Column(name = "receipt_number", nullable = false, updatable = false, length = 50)
+    private String receiptNumber;
 
     @Column(name = "payment_date", nullable = false, updatable = false)
     private LocalDate paymentDate;
 
-    @Column(name = "amount_paid", nullable = false, updatable = false, precision = 19, scale = 2)
-    private BigDecimal amountPaid;
+    @Column(name = "premium_paid", nullable = false, updatable = false, precision = 15, scale = 2)
+    private BigDecimal premiumPaid;
 
-    @Column(name = "penalty_amount", nullable = false, updatable = false, precision = 19, scale = 2)
-    private BigDecimal penaltyAmount = BigDecimal.ZERO;
+    @Column(name = "penalty_paid", updatable = false, precision = 15, scale = 2)
+    private BigDecimal penaltyPaid = BigDecimal.ZERO;
 
-    @Column(name = "payment_method", nullable = false, updatable = false, length = 30)
+    @Column(name = "payment_method", updatable = false, length = 30)
     private String paymentMethod;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private OffsetDateTime createdAt;
+    @Column(name = "transaction_reference", unique = true, updatable = false, length = 100)
+    private String transactionReference;
 
-    @PrePersist
-    void onCreate() {
-        createdAt = OffsetDateTime.now();
-    }
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     public Long getId() { return id; }
     public PremiumInstallment getInstallment() { return installment; }
     public void setInstallment(PremiumInstallment installment) { this.installment = installment; }
-    public String getTransactionReference() { return transactionReference; }
-    public void setTransactionReference(String transactionReference) { this.transactionReference = transactionReference; }
+    public String getReceiptNumber() { return receiptNumber; }
+    public void setReceiptNumber(String receiptNumber) { this.receiptNumber = receiptNumber; }
     public LocalDate getPaymentDate() { return paymentDate; }
     public void setPaymentDate(LocalDate paymentDate) { this.paymentDate = paymentDate; }
-    public BigDecimal getAmountPaid() { return amountPaid; }
-    public void setAmountPaid(BigDecimal amountPaid) { this.amountPaid = amountPaid; }
-    public BigDecimal getPenaltyAmount() { return penaltyAmount; }
-    public void setPenaltyAmount(BigDecimal penaltyAmount) { this.penaltyAmount = penaltyAmount; }
+    public BigDecimal getPremiumPaid() { return premiumPaid; }
+    public void setPremiumPaid(BigDecimal premiumPaid) { this.premiumPaid = premiumPaid; }
+    public BigDecimal getPenaltyPaid() { return penaltyPaid; }
+    public void setPenaltyPaid(BigDecimal penaltyPaid) { this.penaltyPaid = penaltyPaid; }
     public String getPaymentMethod() { return paymentMethod; }
     public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
-    public OffsetDateTime getCreatedAt() { return createdAt; }
+    public String getTransactionReference() { return transactionReference; }
+    public void setTransactionReference(String transactionReference) { this.transactionReference = transactionReference; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
 }

@@ -30,9 +30,8 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const goToRegistration = (product, recommendationItemId) => {
+  const goToRegistration = (product) => {
     const params = new URLSearchParams({ productId: String(product.productId) });
-    if (recommendationItemId) params.set('recommendationItemId', String(recommendationItemId));
     navigate(`/register-policy?${params.toString()}`);
   };
 

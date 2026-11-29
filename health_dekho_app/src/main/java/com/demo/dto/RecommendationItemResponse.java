@@ -1,12 +1,11 @@
 package com.demo.dto;
 
 import com.demo.entity.PremiumFrequency;
-import com.demo.entity.Suitability;
 
 import java.math.BigDecimal;
 
 public record RecommendationItemResponse(
-        Long recommendationItemId,
+        Long recommendationId,
         Integer rank,
         Long productId,
         String productCode,
@@ -17,5 +16,5 @@ public record RecommendationItemResponse(
         PremiumFrequency premiumFrequency,
         BigDecimal premiumAmount,
         String recommendationReason,
-        Suitability suitability) {
+        String suitability) {
 }

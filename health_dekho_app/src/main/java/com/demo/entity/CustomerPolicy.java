@@ -1,23 +1,17 @@
 package com.demo.entity;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 
 /**
- * Registered policy. The rule "one ACTIVE policy per customer and product" is enforced by a
- * partial unique index created in data.sql (Hibernate cannot declare partial indexes) and by a
- * service-layer check.
+ * Registered policy. UNIQUE (customer_id, product_id) in schema.sql means a customer can hold a product only once,
+ * whatever its status; the service layer checks the same rule to give a friendly error.
  */
 @Entity
-@Table(name = "customer_policy", indexes = {
-        @Index(name = "idx_policy_customer", columnList = "customer_id"),
-        @Index(name = "idx_policy_status", columnList = "status")
-})
-@Check(constraints = "premium_amount > 0 AND sum_insured > 0 AND total_premium_payable > 0 AND maturity_date > start_date")
+@Table(name = "customer_policies")
 public class CustomerPolicy {
 
     @Id
@@ -25,7 +19,7 @@ public class CustomerPolicy {
     @Column(name = "policy_id")
     private Long id;
 
-    @Column(name = "policy_number", nullable = false, unique = true, length = 30)
+    @Column(name = "policy_number", nullable = false, unique = true, length = 40)
     private String policyNumber;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -36,36 +30,34 @@ public class CustomerPolicy {
     @JoinColumn(name = "product_id", nullable = false)
     private InsuranceProduct product;
 
-    @Column(name = "start_date", nullable = false)
+    @Column(name = "policy_start_date", nullable = false)
     private LocalDate startDate;
 
-    @Column(name = "maturity_date", nullable = false)
+    @Column(name = "policy_maturity_date", nullable = false)
     private LocalDate maturityDate;
+
+    @Column(name = "policy_term_years", nullable = false)
+    private Integer termYears;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "premium_frequency", nullable = false, length = 20)
     private PremiumFrequency premiumFrequency;
 
-    @Column(name = "premium_amount", nullable = false, precision = 19, scale = 2)
+    @Column(name = "premium_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal premiumAmount;
 
-    @Column(name = "sum_insured", nullable = false, precision = 19, scale = 2)
+    @Column(name = "sum_insured", nullable = false, precision = 15, scale = 2)
     private BigDecimal sumInsured;
 
-    @Column(name = "total_premium_payable", nullable = false, precision = 19, scale = 2)
+    @Column(name = "total_premium_payable", nullable = false, precision = 15, scale = 2)
     private BigDecimal totalPremiumPayable;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(name = "policy_status", length = 20)
     private PolicyStatus status = PolicyStatus.ACTIVE;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private OffsetDateTime createdAt;
-
-    @PrePersist
-    void onCreate() {
-        createdAt = OffsetDateTime.now();
-    }
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     public Long getId() { return id; }
     public String getPolicyNumber() { return policyNumber; }
@@ -78,6 +70,8 @@ public class CustomerPolicy {
     public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
     public LocalDate getMaturityDate() { return maturityDate; }
     public void setMaturityDate(LocalDate maturityDate) { this.maturityDate = maturityDate; }
+    public Integer getTermYears() { return termYears; }
+    public void setTermYears(Integer termYears) { this.termYears = termYears; }
     public PremiumFrequency getPremiumFrequency() { return premiumFrequency; }
     public void setPremiumFrequency(PremiumFrequency premiumFrequency) { this.premiumFrequency = premiumFrequency; }
     public BigDecimal getPremiumAmount() { return premiumAmount; }
@@ -88,5 +82,5 @@ public class CustomerPolicy {
     public void setTotalPremiumPayable(BigDecimal totalPremiumPayable) { this.totalPremiumPayable = totalPremiumPayable; }
     public PolicyStatus getStatus() { return status; }
     public void setStatus(PolicyStatus status) { this.status = status; }
-    public OffsetDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
 }

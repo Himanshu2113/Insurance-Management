@@ -3,7 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   MenuItem,
   Paper,
@@ -20,7 +19,6 @@ import {
 import client, { parseApiError } from '../api/client';
 import { formatFrequency, formatMoney, formatTerm, todayIso } from '../utils/format';
 
-const SUITABILITY_COLOR = { HIGH: 'success', MEDIUM: 'warning', LOW: 'default' };
 const INSURANCE_TYPES = ['TERM', 'HEALTH', 'SAVINGS'];
 
 /** AI-based policy recommendations (FR-2): inputs, generated table, Register button per row. */
@@ -157,7 +155,7 @@ export default function RecommendationPanel({ onRegister }) {
               </TableHead>
               <TableBody>
                 {result.recommendations.map((r) => (
-                  <TableRow key={r.recommendationItemId} hover>
+                  <TableRow key={r.recommendationId} hover>
                     <TableCell>{r.productCode}</TableCell>
                     <TableCell>{r.policyName}</TableCell>
                     <TableCell>{r.policyType}</TableCell>
@@ -166,14 +164,12 @@ export default function RecommendationPanel({ onRegister }) {
                     <TableCell>{formatFrequency(r.premiumFrequency)}</TableCell>
                     <TableCell align="right">{formatMoney(r.premiumAmount)}</TableCell>
                     <TableCell sx={{ minWidth: 220 }}>{r.recommendationReason}</TableCell>
-                    <TableCell>
-                      <Chip size="small" label={r.suitability} color={SUITABILITY_COLOR[r.suitability] || 'default'} />
-                    </TableCell>
+                    <TableCell sx={{ minWidth: 200 }}>{r.suitability}</TableCell>
                     <TableCell>
                       <Button
                         size="small"
                         variant="contained"
-                        onClick={() => onRegister(r, r.recommendationItemId)}
+                        onClick={() => onRegister(r)}
                         aria-label={`Register ${r.policyName}`}
                       >
                         Register

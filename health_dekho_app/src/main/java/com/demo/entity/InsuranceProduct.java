@@ -1,13 +1,11 @@
 package com.demo.entity;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "insurance_product", indexes = @Index(name = "idx_product_active", columnList = "active"))
-@Check(constraints = "premium_amount > 0 AND sum_insured > 0 AND term_months > 0 AND min_entry_age <= max_entry_age")
+@Table(name = "insurance_products")
 public class InsuranceProduct {
 
     @Id
@@ -15,7 +13,7 @@ public class InsuranceProduct {
     @Column(name = "product_id")
     private Long id;
 
-    @Column(name = "product_code", nullable = false, unique = true, length = 50)
+    @Column(name = "product_code", nullable = false, unique = true, length = 30)
     private String productCode;
 
     @Column(name = "policy_name", nullable = false, length = 150)
@@ -24,26 +22,26 @@ public class InsuranceProduct {
     @Column(name = "policy_type", nullable = false, length = 50)
     private String policyType;
 
-    @Column(name = "term_months", nullable = false)
-    private Integer termMonths;
+    @Column(name = "policy_term_years", nullable = false)
+    private Integer termYears;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "premium_frequency", nullable = false, length = 20)
     private PremiumFrequency premiumFrequency;
 
-    @Column(name = "premium_amount", nullable = false, precision = 19, scale = 2)
+    @Column(name = "premium_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal premiumAmount;
 
-    @Column(name = "sum_insured", nullable = false, precision = 19, scale = 2)
+    @Column(name = "sum_insured", nullable = false, precision = 15, scale = 2)
     private BigDecimal sumInsured;
 
-    @Column(name = "min_entry_age", nullable = false)
-    private Integer minEntryAge;
+    @Column(name = "min_entry_age")
+    private Integer minEntryAge = 18;
 
-    @Column(name = "max_entry_age", nullable = false)
-    private Integer maxEntryAge;
+    @Column(name = "max_entry_age")
+    private Integer maxEntryAge = 65;
 
-    @Column(nullable = false)
+    @Column
     private boolean active = true;
 
     public Long getId() { return id; }
@@ -53,8 +51,10 @@ public class InsuranceProduct {
     public void setPolicyName(String policyName) { this.policyName = policyName; }
     public String getPolicyType() { return policyType; }
     public void setPolicyType(String policyType) { this.policyType = policyType; }
-    public Integer getTermMonths() { return termMonths; }
-    public void setTermMonths(Integer termMonths) { this.termMonths = termMonths; }
+    public Integer getTermYears() { return termYears; }
+    public void setTermYears(Integer termYears) { this.termYears = termYears; }
+    /** The term is stored in years; all schedule maths works in months. */
+    public Integer getTermMonths() { return termYears == null ? null : termYears * 12; }
     public PremiumFrequency getPremiumFrequency() { return premiumFrequency; }
     public void setPremiumFrequency(PremiumFrequency premiumFrequency) { this.premiumFrequency = premiumFrequency; }
     public BigDecimal getPremiumAmount() { return premiumAmount; }

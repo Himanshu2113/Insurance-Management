@@ -3,12 +3,10 @@ package com.demo.service;
 import com.demo.dto.CustomerResponse;
 import com.demo.dto.RegisterRequest;
 import com.demo.entity.Customer;
-import com.demo.entity.CustomerStatus;
 import com.demo.exception.BusinessRuleException;
 import com.demo.exception.ResourceNotFoundException;
 import com.demo.repository.CustomerRepository;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,11 +16,9 @@ import java.util.Locale;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
-    private final PasswordEncoder passwordEncoder;
 
-    public CustomerService(CustomerRepository customerRepository, PasswordEncoder passwordEncoder) {
+    public CustomerService(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
@@ -33,11 +29,10 @@ public class CustomerService {
         }
         Customer customer = new Customer();
         customer.setEmail(email);
-        customer.setPasswordHash(passwordEncoder.encode(request.password()));
         customer.setFullName(request.fullName().trim());
         customer.setDateOfBirth(request.dateOfBirth());
         customer.setPhone(request.phone().trim());
-        customer.setStatus(CustomerStatus.ACTIVE);
+        customer.setAddress(request.address() == null || request.address().isBlank() ? null : request.address().trim());
         try {
             return CustomerResponse.from(customerRepository.saveAndFlush(customer));
         } catch (DataIntegrityViolationException e) {

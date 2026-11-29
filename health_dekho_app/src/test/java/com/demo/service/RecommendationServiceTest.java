@@ -4,18 +4,14 @@ import com.demo.ai.AiRecommendationClient;
 import com.demo.ai.AiRecommendationClient.AiPick;
 import com.demo.dto.RecommendationRequest;
 import com.demo.dto.RecommendationResponse;
-import com.demo.entity.AiRecommendationItem;
-import com.demo.entity.AiRecommendationRequest;
 import com.demo.entity.Customer;
 import com.demo.entity.InsuranceProduct;
-import com.demo.entity.PolicyStatus;
 import com.demo.entity.PremiumFrequency;
-import com.demo.entity.Suitability;
 import com.demo.exception.AiServiceException;
-import com.demo.repository.AiRecommendationItemRepository;
-import com.demo.repository.AiRecommendationRequestRepository;
 import com.demo.repository.CustomerPolicyRepository;
 import com.demo.repository.InsuranceProductRepository;
+import com.demo.repository.PolicyRecommendationRepository;
+import com.demo.entity.PolicyRecommendation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,8 +43,7 @@ class RecommendationServiceTest {
     @Mock CustomerService customerService;
     @Mock InsuranceProductRepository productRepository;
     @Mock CustomerPolicyRepository policyRepository;
-    @Mock AiRecommendationRequestRepository requestRepository;
-    @Mock AiRecommendationItemRepository itemRepository;
+    @Mock PolicyRecommendationRepository recommendationRepository;
     @Mock AiRecommendationClient aiClient;
     @Mock PlatformTransactionManager transactionManager;
 
@@ -57,8 +52,8 @@ class RecommendationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RecommendationService(customerService, productRepository, policyRepository, requestRepository,
-                itemRepository, aiClient, transactionManager, "test-model", "v1", "rec-v1");
+        service = new RecommendationService(customerService, productRepository, policyRepository,
+                recommendationRepository, aiClient, transactionManager, "test-model");
 
         customer = new Customer();
         ReflectionTestUtils.setField(customer, "id", 1003L);
@@ -66,7 +61,7 @@ class RecommendationServiceTest {
         customer.setDateOfBirth(LocalDate.now().minusYears(26));
 
         when(customerService.getByEmail(EMAIL)).thenReturn(customer);
-        when(policyRepository.findProductIdsByCustomerAndStatus(1003L, PolicyStatus.ACTIVE)).thenReturn(Set.of(201L));
+        when(policyRepository.findProductIdsByCustomer(1003L)).thenReturn(Set.of(201L));
         when(productRepository.findByActiveTrueOrderByIdAsc())
                 .thenReturn(List.of(product(201L, "HD-TERM-001"), product(202L, "HD-HEALTH-001"), product(203L, "HD-SAV-001")));
     }
@@ -81,7 +76,7 @@ class RecommendationServiceTest {
                 new AiPick("HD-MADE-UP-999", "Hallucinated", "HIGH"),
                 new AiPick("HD-HEALTH-001", "Duplicate", "LOW"),
                 null,
-                new AiPick("HD-SAV-001", "Savings", "not-a-level")));
+                new AiPick("HD-SAV-001", "Savings", "MEDIUM - fits a savings goal")));
 
         RecommendationResponse response = service.recommend(EMAIL,
                 new RecommendationRequest(null, "Health cover for self and parents", "1 year", "HEALTH"));
@@ -90,16 +85,17 @@ class RecommendationServiceTest {
         assertEquals(2, response.recommendations().size());
         assertEquals("HD-HEALTH-001", response.recommendations().get(0).productCode());
         assertEquals(1, response.recommendations().get(0).rank());
-        assertEquals(Suitability.HIGH, response.recommendations().get(0).suitability());
+        assertEquals("HIGH", response.recommendations().get(0).suitability());
         assertEquals("HD-SAV-001", response.recommendations().get(1).productCode());
-        assertEquals(Suitability.MEDIUM, response.recommendations().get(1).suitability());
+        assertEquals("MEDIUM - fits a savings goal", response.recommendations().get(1).suitability());
 
-        ArgumentCaptor<AiRecommendationRequest> requestCaptor = ArgumentCaptor.forClass(AiRecommendationRequest.class);
-        verify(requestRepository).save(requestCaptor.capture());
-        assertEquals(26, requestCaptor.getValue().getCalculatedAge());
-        assertEquals("test-model", requestCaptor.getValue().getModelName());
-        assertEquals("rec-v1", requestCaptor.getValue().getPromptVersion());
-        verify(itemRepository, org.mockito.Mockito.times(2)).save(any(AiRecommendationItem.class));
+        ArgumentCaptor<PolicyRecommendation> captor = ArgumentCaptor.forClass(PolicyRecommendation.class);
+        verify(recommendationRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        PolicyRecommendation first = captor.getAllValues().get(0);
+        assertEquals(26, first.getCustomerAge());
+        assertEquals("test-model", first.getAiModel());
+        assertEquals("Health cover for self and parents", first.getCustomerGoal());
+        assertEquals("Matches family cover goal", first.getRecommendationReason());
     }
 
     @Test
@@ -108,7 +104,7 @@ class RecommendationServiceTest {
 
         assertThrows(AiServiceException.class, () -> service.recommend(EMAIL, new RecommendationRequest(null, null, null, null)));
 
-        verify(requestRepository, never()).save(any());
+        verify(recommendationRepository, never()).save(any());
     }
 
     @Test
@@ -118,7 +114,7 @@ class RecommendationServiceTest {
         RecommendationResponse response = service.recommend(EMAIL, new RecommendationRequest(null, null, null, null));
 
         assertTrue(response.recommendations().isEmpty());
-        verify(requestRepository, never()).save(any());
+        verify(recommendationRepository, never()).save(any());
     }
 
     private static InsuranceProduct product(Long id, String code) {
@@ -127,7 +123,7 @@ class RecommendationServiceTest {
         p.setProductCode(code);
         p.setPolicyName(code);
         p.setPolicyType("HEALTH");
-        p.setTermMonths(12);
+        p.setTermYears(1);
         p.setPremiumFrequency(PremiumFrequency.YEARLY);
         p.setPremiumAmount(new BigDecimal("1000.00"));
         p.setSumInsured(new BigDecimal("100000.00"));
